@@ -10,18 +10,18 @@ struct InputValue[V] {
 /// Values can be set at any time, which increments the revision.
 pub struct Input[K, V] {
   /// Unique index for this input
-  ingredient_index : Int
+  ingredient_index : Int32
   /// Durability of this input (how often it changes)
   durability : Durability
   /// Stored values
   values : @hashmap.HashMap[K, InputValue[V]]
   /// Hash to changed_at mapping for verifier lookup
-  hash_to_changed_at : @hashmap.HashMap[Int, Revision]
+  hash_to_changed_at : @hashmap.HashMap[Int32, Revision]
 }
 
 ///|
 /// Create a new Input with the given ingredient index and default Low durability.
-pub fn[K, V] Input::new(ingredient_index : Int) -> Input[K, V] {
+pub fn[K, V] Input::new(ingredient_index : Int32) -> Input[K, V] {
   {
     ingredient_index,
     durability: Durability::Low,
@@ -33,7 +33,7 @@ pub fn[K, V] Input::new(ingredient_index : Int) -> Input[K, V] {
 ///|
 /// Create a new Input with the given ingredient index and durability.
 pub fn[K, V] Input::new_with_durability(
-  ingredient_index : Int,
+  ingredient_index : Int32,
   durability : Durability,
 ) -> Input[K, V] {
   {
@@ -62,7 +62,7 @@ pub fn[K, V] Input::register(self : Input[K, V], rt : Runtime) -> Unit {
 
 ///|
 /// Get the ingredient index.
-pub fn[K, V] Input::get_index(self : Input[K, V]) -> Int {
+pub fn[K, V] Input::get_index(self : Input[K, V]) -> Int32 {
   self.ingredient_index
 }
 
@@ -92,7 +92,7 @@ pub fn[K : Hash + Eq, V : Eq] Input::set(
   }
   // Value changed, increment revision with durability
   let new_revision = rt.increment_revision(self.durability)
-  self.values.set(key, { value, changed_at: new_revision })
+  self.values.set(key, { value, changed_at: new_revision, })
   // Update hash-to-changed_at mapping for verifier lookup
   self.hash_to_changed_at.set(key.hash(), new_revision)
   new_revision

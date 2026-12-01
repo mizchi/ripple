@@ -2,14 +2,15 @@
 // DO NOT EDIT - this file is regenerated
 
 ///|
+#derive(Show, Eq)
 pub(all) enum Durability {
   Low
   Medium
   High
-} derive(Show, Eq)
+}
 
 ///|
-pub fn Durability::from_ordinal(ord : Int) -> Durability {
+pub fn Durability::from_ordinal(ord : Int32) -> Durability {
   match ord {
     0 => Low
     1 => Medium
@@ -19,7 +20,7 @@ pub fn Durability::from_ordinal(ord : Int) -> Durability {
 }
 
 ///|
-pub fn Durability::ordinal(self : Durability) -> Int {
+pub fn Durability::ordinal(self : Durability) -> Int32 {
   match self {
     Low => 0
     Medium => 1
@@ -28,31 +29,47 @@ pub fn Durability::ordinal(self : Durability) -> Int {
 }
 
 ///|
+#derive(Show, Eq)
 pub(all) enum Value {
   ValNull
   ValBool(Bool)
-  ValInt(Int)
+  ValInt(Int32)
   ValFloat(Double)
   ValStr(String)
-} derive(Show, Eq)
+}
 
-///| Re-export cabi_realloc for wasm linking
+///|
+/// Re-export cabi_realloc for wasm linking
+#export_name("cabi_realloc")
 pub fn cabi_realloc(
-  old_ptr : Int,
-  old_size : Int,
-  align : Int,
-  new_size : Int,
-) -> Int {
+  old_ptr : Int32,
+  old_size : Int32,
+  align : Int32,
+  new_size : Int32,
+) -> Int32 {
   @cabi.cabi_realloc(old_ptr, old_size, align, new_size)
 }
 
-pub fn wasmExportAccumulatorClearAll(acc_handle : Int) -> Unit {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#accumulator-clear-all")
+pub fn wasmExportAccumulatorClearAll(acc_handle : Int32) -> Unit {
   accumulator_clear_all(acc_handle.reinterpret_as_uint())
 }
 
-pub fn wasmExportAccumulatorGetForQuery(acc_handle : Int, query_handle : Int, key_ptr : Int, key_len : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#accumulator-get-for-query")
+pub fn wasmExportAccumulatorGetForQuery(
+  acc_handle : Int32,
+  query_handle : Int32,
+  key_ptr : Int32,
+  key_len : Int32,
+) -> Int32 {
   let key = @cabi.cabi_lift_string(key_ptr, key_len)
-  let result = accumulator_get_for_query(acc_handle.reinterpret_as_uint(), query_handle.reinterpret_as_uint(), key)
+  let result = accumulator_get_for_query(
+    acc_handle.reinterpret_as_uint(),
+    query_handle.reinterpret_as_uint(),
+    key,
+  )
   // Lower list to linear memory
   let len = result.length()
   let elem_size = 16
@@ -63,7 +80,14 @@ pub fn wasmExportAccumulatorGetForQuery(acc_handle : Int, query_handle : Int, ke
       ValNull => @cabi.cabi_write_u8(elem_ptr, (0).to_byte())
       ValBool(payload) => {
         @cabi.cabi_write_u8(elem_ptr, (1).to_byte())
-        @cabi.cabi_write_u8(elem_ptr + 8, if payload { b'\x01' } else { b'\x00' })
+        @cabi.cabi_write_u8(
+          elem_ptr + 8,
+          if payload {
+            b'\x01'
+          } else {
+            b'\x00'
+          },
+        )
       }
       ValInt(payload) => {
         @cabi.cabi_write_u8(elem_ptr, (2).to_byte())
@@ -87,7 +111,15 @@ pub fn wasmExportAccumulatorGetForQuery(acc_handle : Int, query_handle : Int, ke
   retptr
 }
 
-pub fn wasmExportAccumulatorPush(db : Int, acc_handle : Int, val_disc : Int, val_p0 : Int64, val_p1 : Int) -> Unit {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#accumulator-push")
+pub fn wasmExportAccumulatorPush(
+  db : Int32,
+  acc_handle : Int32,
+  val_disc : Int32,
+  val_p0 : Int64,
+  val_p1 : Int32,
+) -> Unit {
   let val : Value = match val_disc {
     0 => ValNull
     1 => ValBool(val_p0.to_int() != 0)
@@ -96,51 +128,88 @@ pub fn wasmExportAccumulatorPush(db : Int, acc_handle : Int, val_disc : Int, val
     4 => ValStr(@cabi.cabi_lift_string(val_p0.to_int(), val_p1))
     _ => abort("invalid variant discriminant")
   }
-  accumulator_push(db.reinterpret_as_uint(), acc_handle.reinterpret_as_uint(), val)
+  accumulator_push(
+    db.reinterpret_as_uint(),
+    acc_handle.reinterpret_as_uint(),
+    val,
+  )
 }
 
-pub fn wasmExportCreateAccumulator(db : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#create-accumulator")
+pub fn wasmExportCreateAccumulator(db : Int32) -> Int32 {
   create_accumulator(db.reinterpret_as_uint()).reinterpret_as_int()
 }
 
-pub fn wasmExportCreateDatabase() -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#create-database")
+pub fn wasmExportCreateDatabase() -> Int32 {
   create_database().reinterpret_as_int()
 }
 
-pub fn wasmExportCreateInput(db : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#create-input")
+pub fn wasmExportCreateInput(db : Int32) -> Int32 {
   create_input(db.reinterpret_as_uint()).reinterpret_as_int()
 }
 
-pub fn wasmExportCreateInputWithDurability(db : Int, dur : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#create-input-with-durability")
+pub fn wasmExportCreateInputWithDurability(db : Int32, dur : Int32) -> Int32 {
   let dur : Durability = Durability::from_ordinal(dur)
   create_input_with_durability(db.reinterpret_as_uint(), dur).reinterpret_as_int()
 }
 
-pub fn wasmExportCreateIntern(db : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#create-intern")
+pub fn wasmExportCreateIntern(db : Int32) -> Int32 {
   create_intern(db.reinterpret_as_uint()).reinterpret_as_int()
 }
 
-pub fn wasmExportCreateInternWithDurability(db : Int, dur : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#create-intern-with-durability")
+pub fn wasmExportCreateInternWithDurability(db : Int32, dur : Int32) -> Int32 {
   let dur : Durability = Durability::from_ordinal(dur)
   create_intern_with_durability(db.reinterpret_as_uint(), dur).reinterpret_as_int()
 }
 
-pub fn wasmExportCreateQuery(db : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#create-query")
+pub fn wasmExportCreateQuery(db : Int32) -> Int32 {
   create_query(db.reinterpret_as_uint()).reinterpret_as_int()
 }
 
-pub fn wasmExportCurrentRevision(db : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#current-revision")
+pub fn wasmExportCurrentRevision(db : Int32) -> Int32 {
   current_revision(db.reinterpret_as_uint())
 }
 
-pub fn wasmExportInputContains(input_handle : Int, key_ptr : Int, key_len : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#input-contains")
+pub fn wasmExportInputContains(
+  input_handle : Int32,
+  key_ptr : Int32,
+  key_len : Int32,
+) -> Int32 {
   let key = @cabi.cabi_lift_string(key_ptr, key_len)
   input_contains(input_handle.reinterpret_as_uint(), key)
 }
 
-pub fn wasmExportInputGet(db : Int, input_handle : Int, key_ptr : Int, key_len : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#input-get")
+pub fn wasmExportInputGet(
+  db : Int32,
+  input_handle : Int32,
+  key_ptr : Int32,
+  key_len : Int32,
+) -> Int32 {
   let key = @cabi.cabi_lift_string(key_ptr, key_len)
-  let result = input_get(db.reinterpret_as_uint(), input_handle.reinterpret_as_uint(), key)
+  let result = input_get(
+    db.reinterpret_as_uint(),
+    input_handle.reinterpret_as_uint(),
+    key,
+  )
   let retptr = @cabi.cabi_realloc(0, 0, 8, 24)
   match result {
     Some(val) => {
@@ -149,7 +218,14 @@ pub fn wasmExportInputGet(db : Int, input_handle : Int, key_ptr : Int, key_len :
         ValNull => @cabi.cabi_write_u8(retptr + 8, (0).to_byte())
         ValBool(payload) => {
           @cabi.cabi_write_u8(retptr + 8, (1).to_byte())
-          @cabi.cabi_write_u8(retptr + 8 + 8, if payload { b'\x01' } else { b'\x00' })
+          @cabi.cabi_write_u8(
+            retptr + 8 + 8,
+            if payload {
+              b'\x01'
+            } else {
+              b'\x00'
+            },
+          )
         }
         ValInt(payload) => {
           @cabi.cabi_write_u8(retptr + 8, (2).to_byte())
@@ -172,7 +248,17 @@ pub fn wasmExportInputGet(db : Int, input_handle : Int, key_ptr : Int, key_len :
   retptr
 }
 
-pub fn wasmExportInputSet(db : Int, input_handle : Int, key_ptr : Int, key_len : Int, val_disc : Int, val_p0 : Int64, val_p1 : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#input-set")
+pub fn wasmExportInputSet(
+  db : Int32,
+  input_handle : Int32,
+  key_ptr : Int32,
+  key_len : Int32,
+  val_disc : Int32,
+  val_p0 : Int64,
+  val_p1 : Int32,
+) -> Int32 {
   let key = @cabi.cabi_lift_string(key_ptr, key_len)
   let val : Value = match val_disc {
     0 => ValNull
@@ -182,11 +268,26 @@ pub fn wasmExportInputSet(db : Int, input_handle : Int, key_ptr : Int, key_len :
     4 => ValStr(@cabi.cabi_lift_string(val_p0.to_int(), val_p1))
     _ => abort("invalid variant discriminant")
   }
-  input_set(db.reinterpret_as_uint(), input_handle.reinterpret_as_uint(), key, val)
+  input_set(
+    db.reinterpret_as_uint(),
+    input_handle.reinterpret_as_uint(),
+    key,
+    val,
+  )
 }
 
-pub fn wasmExportInternLookup(db : Int, intern_handle : Int, id : Int) -> Int {
-  let result = intern_lookup(db.reinterpret_as_uint(), intern_handle.reinterpret_as_uint(), id)
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#intern-lookup")
+pub fn wasmExportInternLookup(
+  db : Int32,
+  intern_handle : Int32,
+  id : Int32,
+) -> Int32 {
+  let result = intern_lookup(
+    db.reinterpret_as_uint(),
+    intern_handle.reinterpret_as_uint(),
+    id,
+  )
   let retptr = @cabi.cabi_realloc(0, 0, 8, 24)
   match result {
     Some(val) => {
@@ -195,7 +296,14 @@ pub fn wasmExportInternLookup(db : Int, intern_handle : Int, id : Int) -> Int {
         ValNull => @cabi.cabi_write_u8(retptr + 8, (0).to_byte())
         ValBool(payload) => {
           @cabi.cabi_write_u8(retptr + 8, (1).to_byte())
-          @cabi.cabi_write_u8(retptr + 8 + 8, if payload { b'\x01' } else { b'\x00' })
+          @cabi.cabi_write_u8(
+            retptr + 8 + 8,
+            if payload {
+              b'\x01'
+            } else {
+              b'\x00'
+            },
+          )
         }
         ValInt(payload) => {
           @cabi.cabi_write_u8(retptr + 8, (2).to_byte())
@@ -218,7 +326,15 @@ pub fn wasmExportInternLookup(db : Int, intern_handle : Int, id : Int) -> Int {
   retptr
 }
 
-pub fn wasmExportInternValue(db : Int, intern_handle : Int, val_disc : Int, val_p0 : Int64, val_p1 : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#intern-value")
+pub fn wasmExportInternValue(
+  db : Int32,
+  intern_handle : Int32,
+  val_disc : Int32,
+  val_p0 : Int64,
+  val_p1 : Int32,
+) -> Int32 {
   let val : Value = match val_disc {
     0 => ValNull
     1 => ValBool(val_p0.to_int() != 0)
@@ -227,12 +343,27 @@ pub fn wasmExportInternValue(db : Int, intern_handle : Int, val_disc : Int, val_
     4 => ValStr(@cabi.cabi_lift_string(val_p0.to_int(), val_p1))
     _ => abort("invalid variant discriminant")
   }
-  intern_value(db.reinterpret_as_uint(), intern_handle.reinterpret_as_uint(), val)
+  intern_value(
+    db.reinterpret_as_uint(),
+    intern_handle.reinterpret_as_uint(),
+    val,
+  )
 }
 
-pub fn wasmExportQueryFetch(db : Int, query_handle : Int, key_ptr : Int, key_len : Int) -> Int {
+///|
+#export_name("mizchi:ripple/ripple@0.1.0#query-fetch")
+pub fn wasmExportQueryFetch(
+  db : Int32,
+  query_handle : Int32,
+  key_ptr : Int32,
+  key_len : Int32,
+) -> Int32 {
   let key = @cabi.cabi_lift_string(key_ptr, key_len)
-  let result = query_fetch(db.reinterpret_as_uint(), query_handle.reinterpret_as_uint(), key)
+  let result = query_fetch(
+    db.reinterpret_as_uint(),
+    query_handle.reinterpret_as_uint(),
+    key,
+  )
   let retptr = @cabi.cabi_realloc(0, 0, 8, 16)
   match result {
     ValNull => @cabi.cabi_write_u8(retptr, (0).to_byte())
@@ -256,9 +387,4 @@ pub fn wasmExportQueryFetch(db : Int, query_handle : Int, key_ptr : Int, key_len
     }
   }
   retptr
-}
-
-///|
-fn main {
-  ()
 }

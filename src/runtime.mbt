@@ -1,16 +1,17 @@
 ///|
 /// QueryEdge represents a dependency edge in the query graph.
 /// It records which query/input was accessed and at what revision.
+#derive(Eq, Debug)
 pub struct QueryEdge {
   /// Index of the ingredient (input or query) that was accessed
-  ingredient_index : Int
+  ingredient_index : Int32
   /// Key within the ingredient
-  key_index : Int
+  key_index : Int32
   /// The revision at which the dependency was recorded (changed_at of the accessed value)
   changed_at : Revision
   /// Durability of the dependency
   durability : Durability
-} derive(Eq, Debug)
+}
 
 ///|
 /// Show prints the edge's fields, preserving a readable representation
@@ -32,9 +33,9 @@ pub impl Show for QueryEdge with fn output(self, logger) {
 /// It tracks dependencies as the query runs.
 struct ActiveQuery {
   /// Index of the ingredient being executed
-  ingredient_index : Int
+  ingredient_index : Int32
   /// Key within the ingredient
-  key_index : Int
+  key_index : Int32
   /// Dependencies recorded during execution
   edges : Array[QueryEdge]
   /// Maximum changed_at among all dependencies
@@ -45,7 +46,10 @@ struct ActiveQuery {
 
 ///|
 /// Create a new ActiveQuery.
-pub fn ActiveQuery::new(ingredient_index : Int, key_index : Int) -> ActiveQuery {
+pub fn ActiveQuery::new(
+  ingredient_index : Int32,
+  key_index : Int32,
+) -> ActiveQuery {
   {
     ingredient_index,
     key_index,
@@ -59,12 +63,12 @@ pub fn ActiveQuery::new(ingredient_index : Int, key_index : Int) -> ActiveQuery 
 /// Add a dependency edge to the active query.
 pub fn ActiveQuery::add_edge(
   self : ActiveQuery,
-  ingredient_index : Int,
-  key_index : Int,
+  ingredient_index : Int32,
+  key_index : Int32,
   changed_at : Revision,
   durability : Durability,
 ) -> Unit {
-  self.edges.push({ ingredient_index, key_index, changed_at, durability })
+  self.edges.push({ ingredient_index, key_index, changed_at, durability, })
   self.changed_at = self.changed_at.max(changed_at)
   self.durability = self.durability.min(durability)
 }
@@ -89,7 +93,7 @@ pub fn ActiveQuery::get_durability(self : ActiveQuery) -> Durability {
 
 ///|
 /// Verifier function type: (key_index, revision) -> maybe_changed
-priv struct Verifier((Int, Revision) -> Bool)
+priv struct Verifier((Int32, Revision) -> Bool)
 
 ///|
 /// Runtime manages the global state of the incremental computation system.
@@ -102,7 +106,7 @@ struct Runtime {
   /// Index 0 = Low, 1 = Medium, 2 = High
   durability_revisions : FixedArray[Revision]
   /// Verifier registry: ingredient_index -> verifier function
-  verifiers : @hashmap.HashMap[Int, Verifier]
+  verifiers : @hashmap.HashMap[Int32, Verifier]
 }
 
 ///|
@@ -120,8 +124,8 @@ pub fn Runtime::new() -> Runtime {
 /// Register a verifier for an ingredient.
 pub fn Runtime::register_verifier(
   self : Runtime,
-  ingredient_index : Int,
-  verifier : (Int, Revision) -> Bool,
+  ingredient_index : Int32,
+  verifier : (Int32, Revision) -> Bool,
 ) -> Unit {
   self.verifiers.set(ingredient_index, Verifier(verifier))
 }
@@ -131,8 +135,8 @@ pub fn Runtime::register_verifier(
 /// Returns true if changed or if no verifier is registered.
 pub fn Runtime::maybe_changed_after(
   self : Runtime,
-  ingredient_index : Int,
-  key_index : Int,
+  ingredient_index : Int32,
+  key_index : Int32,
   revision : Revision,
 ) -> Bool {
   match self.verifiers.get(ingredient_index) {
@@ -176,8 +180,8 @@ pub fn Runtime::last_changed_at(
 /// Push a new active query onto the stack.
 pub fn Runtime::push_query(
   self : Runtime,
-  ingredient_index : Int,
-  key_index : Int,
+  ingredient_index : Int32,
+  key_index : Int32,
 ) -> Unit {
   self.query_stack.push(ActiveQuery::new(ingredient_index, key_index))
 }
@@ -198,8 +202,8 @@ pub fn Runtime::pop_query(
 /// Returns true if there is an active query, false otherwise.
 pub fn Runtime::record_dependency(
   self : Runtime,
-  ingredient_index : Int,
-  key_index : Int,
+  ingredient_index : Int32,
+  key_index : Int32,
   changed_at : Revision,
   durability : Durability,
 ) -> Bool {
@@ -222,8 +226,8 @@ pub fn Runtime::has_active_query(self : Runtime) -> Bool {
 /// Check if we are currently executing a specific query (for cycle detection).
 pub fn Runtime::is_executing(
   self : Runtime,
-  ingredient_index : Int,
-  key_index : Int,
+  ingredient_index : Int32,
+  key_index : Int32,
 ) -> Bool {
   for q in self.query_stack {
     if q.ingredient_index == ingredient_index && q.key_index == key_index {
@@ -236,7 +240,7 @@ pub fn Runtime::is_executing(
 ///|
 /// Get the currently executing query (top of the stack).
 /// Returns (ingredient_index, key_index) or None if no query is executing.
-pub fn Runtime::get_current_query(self : Runtime) -> (Int, Int)? {
+pub fn Runtime::get_current_query(self : Runtime) -> (Int32, Int32)? {
   match self.query_stack.last() {
     Some(q) => Some((q.ingredient_index, q.key_index))
     None => None

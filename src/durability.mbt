@@ -2,6 +2,7 @@
 /// Durability indicates how often a value is expected to change.
 /// Higher durability means the value changes less frequently.
 /// This is used to optimize cache invalidation.
+#derive(Eq, Compare, Hash, Debug)
 pub(all) enum Durability {
   /// Low durability - changes frequently (e.g., user-edited files)
   Low
@@ -9,7 +10,7 @@ pub(all) enum Durability {
   Medium
   /// High durability - rarely changes (e.g., standard library)
   High
-} derive(Eq, Compare, Hash, Debug)
+}
 
 ///|
 /// Show prints the variant name (e.g. "Low"), preserving the previous
@@ -26,11 +27,11 @@ pub impl Show for Durability with fn output(self, logger) {
 
 ///|
 /// Number of durability levels (for array indexing).
-pub let durability_count : Int = 3
+pub let durability_count : Int32 = 3
 
 ///|
 /// Convert durability to array index.
-pub fn Durability::to_index(self : Durability) -> Int {
+pub fn Durability::to_index(self : Durability) -> Int32 {
   match self {
     Low => 0
     Medium => 1

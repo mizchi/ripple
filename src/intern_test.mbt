@@ -105,7 +105,7 @@ test "Intern: integer keys" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
   // Intern can work with any hashable type
-  let numbers : @ripple.Intern[Int] = @ripple.Intern::new(0)
+  let numbers : @ripple.Intern[Int32] = @ripple.Intern::new(0)
   let id1 = numbers.intern(rt, 42)
   let id2 = numbers.intern(rt, 100)
   let id3 = numbers.intern(rt, 42)

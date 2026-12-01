@@ -11,27 +11,30 @@
 
 ///|
 /// Simulated file content
+#derive(Eq, Hash, Debug)
 struct FileContent {
   path : String
   content : String
-  mtime : Int // Modification time (simulated)
-} derive(Eq, Hash, Debug)
+  mtime : Int32 // Modification time (simulated)
+}
 
 ///|
 /// Compiled object (simplified)
+#derive(Eq, Debug)
 struct CompiledObject {
   path : String
   code : String // "compiled" output
   deps : Array[String] // Dependencies
-} derive(Eq, Debug)
+}
 
 ///|
 /// Build diagnostic
+#derive(Eq, Debug)
 struct Diagnostic {
   level : String // "error", "warning", "info"
   file : String
   message : String
-} derive(Eq, Debug)
+}
 
 ///|
 /// Parse imports from file content
@@ -134,7 +137,7 @@ fn main {
           })
         }
         let code = compile_content(path, file.content)
-        Some({ path, code, deps })
+        Some({ path, code, deps, })
       }
       None => None
     }

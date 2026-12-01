@@ -7,54 +7,54 @@ import {
 }
 
 // Values
-pub let durability_count : Int
+pub let durability_count : Int32
 
-pub let max_fixpoint_iterations : Int
+pub let max_fixpoint_iterations : Int32
 
 // Errors
 
 // Types and methods
 pub struct Accumulator[V] {
-  ingredient_index : Int
-  values : @hashmap.HashMap[(Int, Int), Array[V]]
+  ingredient_index : Int32
+  values : @hashmap.HashMap[(Int32, Int32), Array[V]]
 }
-pub fn[V] Accumulator::clear(Self[V], Int, Int) -> Unit
+pub fn[V] Accumulator::clear(Self[V], Int32, Int32) -> Unit
 pub fn[V] Accumulator::clear_all(Self[V]) -> Unit
 pub fn[K : Hash, Q, V] Accumulator::clear_for_query(Self[V], Query[K, Q], K) -> Unit
-pub fn[V] Accumulator::count(Self[V], Int, Int) -> Int
-pub fn[V] Accumulator::get(Self[V], Int, Int) -> Array[V]
+pub fn[V] Accumulator::count(Self[V], Int32, Int32) -> Int32
+pub fn[V] Accumulator::get(Self[V], Int32, Int32) -> Array[V]
 pub fn[K : Hash, Q, V] Accumulator::get_for_cycle_query(Self[V], CycleQuery[K, Q], K) -> Array[V]
 pub fn[K : Hash, Q, V] Accumulator::get_for_query(Self[V], Query[K, Q], K) -> Array[V]
-pub fn[V] Accumulator::get_index(Self[V]) -> Int
-pub fn[V] Accumulator::has_values(Self[V], Int, Int) -> Bool
-pub fn[V] Accumulator::iter(Self[V]) -> Iter[((Int, Int), Array[V])]
-pub fn[V] Accumulator::new(Int) -> Self[V]
+pub fn[V] Accumulator::get_index(Self[V]) -> Int32
+pub fn[V] Accumulator::has_values(Self[V], Int32, Int32) -> Bool
+pub fn[V] Accumulator::iter(Self[V]) -> Iter[((Int32, Int32), Array[V])]
+pub fn[V] Accumulator::new(Int32) -> Self[V]
 pub fn[V] Accumulator::push(Self[V], Runtime, V) -> Unit
 
 type ActiveQuery
-pub fn ActiveQuery::add_edge(Self, Int, Int, Revision, Durability) -> Unit
+pub fn ActiveQuery::add_edge(Self, Int32, Int32, Revision, Durability) -> Unit
 pub fn ActiveQuery::get_changed_at(Self) -> Revision
 pub fn ActiveQuery::get_durability(Self) -> Durability
 pub fn ActiveQuery::get_edges(Self) -> Array[QueryEdge]
-pub fn ActiveQuery::new(Int, Int) -> Self
+pub fn ActiveQuery::new(Int32, Int32) -> Self
 
 type CycleMemo[V]
 
 pub struct CycleQuery[K, V] {
-  ingredient_index : Int
+  ingredient_index : Int32
   compute : (Runtime, K) -> V
   memos : @hashmap.HashMap[K, CycleMemo[V]]
-  hash_to_key : @hashmap.HashMap[Int, K]
+  hash_to_key : @hashmap.HashMap[Int32, K]
   strategy : CycleStrategy[K, V]
 }
 pub fn[K : Hash + Eq, V] CycleQuery::changed_at(Self[K, V], K) -> Revision?
 pub fn[K : Hash + Eq, V : Eq] CycleQuery::fetch(Self[K, V], Runtime, K) -> V
 pub fn[K : Hash + Eq, V] CycleQuery::get_durability(Self[K, V], K) -> Durability?
-pub fn[K, V] CycleQuery::get_index(Self[K, V]) -> Int
+pub fn[K, V] CycleQuery::get_index(Self[K, V]) -> Int32
 pub fn[K : Hash + Eq, V] CycleQuery::maybe_changed_after(Self[K, V], K, Revision) -> Bool
-pub fn[K, V] CycleQuery::new(Int, (Runtime, K) -> V) -> Self[K, V]
-pub fn[K, V] CycleQuery::new_with_fallback(Int, (Runtime, K) -> V, V) -> Self[K, V]
-pub fn[K, V] CycleQuery::new_with_recover(Int, (Runtime, K) -> V, (Runtime, K) -> V) -> Self[K, V]
+pub fn[K, V] CycleQuery::new(Int32, (Runtime, K) -> V) -> Self[K, V]
+pub fn[K, V] CycleQuery::new_with_fallback(Int32, (Runtime, K) -> V, V) -> Self[K, V]
+pub fn[K, V] CycleQuery::new_with_recover(Int32, (Runtime, K) -> V, (Runtime, K) -> V) -> Self[K, V]
 pub fn[K : Hash + Eq, V : Eq] CycleQuery::register(Self[K, V], Runtime) -> Unit
 
 pub enum CycleStrategy[K, V] {
@@ -65,7 +65,7 @@ pub enum CycleStrategy[K, V] {
 
 pub struct Database {
   runtime : Runtime
-  mut next_index : Int
+  mut next_index : Int32
 }
 pub fn[V] Database::accumulator(Self) -> Accumulator[V]
 pub fn Database::current_revision(Self) -> Revision
@@ -80,36 +80,37 @@ pub fn Database::new() -> Self
 pub fn[K, V] Database::query(Self, (Runtime, K) -> V) -> Query[K, V]
 pub fn Database::runtime(Self) -> Runtime
 
+#derive(Compare, Eq, Hash, @debug.Debug)
 pub(all) enum Durability {
   Low
   Medium
   High
-} derive(Compare, Eq, Hash, @debug.Debug)
+}
 pub fn Durability::min(Self, Self) -> Self
-pub fn Durability::to_index(Self) -> Int
+pub fn Durability::to_index(Self) -> Int32
 pub impl Show for Durability
 
 pub struct Input[K, V] {
-  ingredient_index : Int
+  ingredient_index : Int32
   durability : Durability
   values : @hashmap.HashMap[K, InputValue[V]]
-  hash_to_changed_at : @hashmap.HashMap[Int, Revision]
+  hash_to_changed_at : @hashmap.HashMap[Int32, Revision]
 }
 pub fn[K : Hash + Eq, V] Input::changed_at(Self[K, V], K) -> Revision?
 pub fn[K : Hash + Eq, V] Input::contains(Self[K, V], K) -> Bool
 pub fn[K : Hash + Eq, V] Input::get(Self[K, V], Runtime, K) -> V?
 pub fn[K, V] Input::get_durability(Self[K, V]) -> Durability
-pub fn[K, V] Input::get_index(Self[K, V]) -> Int
+pub fn[K, V] Input::get_index(Self[K, V]) -> Int32
 pub fn[K : Hash + Eq, V] Input::maybe_changed_after(Self[K, V], K, Revision) -> Bool
-pub fn[K, V] Input::new(Int) -> Self[K, V]
-pub fn[K, V] Input::new_with_durability(Int, Durability) -> Self[K, V]
+pub fn[K, V] Input::new(Int32) -> Self[K, V]
+pub fn[K, V] Input::new_with_durability(Int32, Durability) -> Self[K, V]
 pub fn[K, V] Input::register(Self[K, V], Runtime) -> Unit
 pub fn[K : Hash + Eq, V : Eq] Input::set(Self[K, V], Runtime, K, V) -> Revision
 
 type InputValue[V]
 
 pub struct Intern[V] {
-  ingredient_index : Int
+  ingredient_index : Int32
   durability : Durability
   value_to_id : @hashmap.HashMap[V, InternId]
   id_to_value : Array[V]
@@ -118,69 +119,71 @@ pub struct Intern[V] {
 pub fn[V : Hash + Eq] Intern::contains(Self[V], V) -> Bool
 pub fn[V] Intern::get_durability(Self[V]) -> Durability
 pub fn[V : Hash + Eq] Intern::get_id(Self[V], V) -> InternId?
-pub fn[V] Intern::get_index(Self[V]) -> Int
+pub fn[V] Intern::get_index(Self[V]) -> Int32
 pub fn[V : Hash + Eq] Intern::intern(Self[V], Runtime, V) -> InternId
 pub fn[V] Intern::is_empty(Self[V]) -> Bool
-pub fn[V] Intern::len(Self[V]) -> Int
+pub fn[V] Intern::len(Self[V]) -> Int32
 pub fn[V] Intern::lookup(Self[V], Runtime, InternId) -> V?
-pub fn[V] Intern::new(Int) -> Self[V]
-pub fn[V] Intern::new_with_durability(Int, Durability) -> Self[V]
+pub fn[V] Intern::new(Int32) -> Self[V]
+pub fn[V] Intern::new_with_durability(Int32, Durability) -> Self[V]
 pub fn[V] Intern::register(Self[V], Runtime) -> Unit
 
-pub(all) struct InternId(Int) derive(Compare, Eq, Hash, @debug.Debug)
-pub fn InternId::from_raw(Int) -> Self
-pub fn InternId::get(Self) -> Int
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct InternId(Int32)
+pub fn InternId::from_raw(Int32) -> Self
+pub fn InternId::get(Self) -> Int32
 pub impl Show for InternId
 
 type Memo[V]
 
 pub struct Query[K, V] {
-  ingredient_index : Int
+  ingredient_index : Int32
   compute : (Runtime, K) -> V
   memos : @hashmap.HashMap[K, Memo[V]]
-  hash_to_key : @hashmap.HashMap[Int, K]
+  hash_to_key : @hashmap.HashMap[Int32, K]
 }
 pub fn[K : Hash + Eq, V] Query::changed_at(Self[K, V], K) -> Revision?
 pub fn[K : Hash + Eq, V : Eq] Query::fetch(Self[K, V], Runtime, K) -> V
 pub fn[K : Hash + Eq, V] Query::get_durability(Self[K, V], K) -> Durability?
-pub fn[K, V] Query::get_index(Self[K, V]) -> Int
+pub fn[K, V] Query::get_index(Self[K, V]) -> Int32
 pub fn[K : Hash + Eq, V] Query::maybe_changed_after(Self[K, V], K, Revision) -> Bool
-pub fn[K, V] Query::new(Int, (Runtime, K) -> V) -> Self[K, V]
+pub fn[K, V] Query::new(Int32, (Runtime, K) -> V) -> Self[K, V]
 pub fn[K : Hash + Eq, V : Eq] Query::register(Self[K, V], Runtime) -> Unit
 
+#derive(Eq, @debug.Debug)
 pub struct QueryEdge {
-  ingredient_index : Int
-  key_index : Int
+  ingredient_index : Int32
+  key_index : Int32
   changed_at : Revision
   durability : Durability
-} derive(Eq, @debug.Debug)
+}
 pub impl Show for QueryEdge
 
-pub struct Revision(Int) derive(Compare, Eq, Hash, @debug.Debug)
-pub fn Revision::get(Self) -> Int
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub struct Revision(Int32)
+pub fn Revision::get(Self) -> Int32
 pub fn Revision::is_after(Self, Self) -> Bool
 pub fn Revision::is_at_or_after(Self, Self) -> Bool
 pub fn Revision::max(Self, Self) -> Self
-pub fn Revision::new(Int) -> Self
+pub fn Revision::new(Int32) -> Self
 pub fn Revision::next(Self) -> Self
 pub fn Revision::zero() -> Self
 pub impl Show for Revision
 
 type Runtime
 pub fn Runtime::current_revision(Self) -> Revision
-pub fn Runtime::get_current_query(Self) -> (Int, Int)?
+pub fn Runtime::get_current_query(Self) -> (Int32, Int32)?
 pub fn Runtime::has_active_query(Self) -> Bool
 pub fn Runtime::increment_revision(Self, Durability) -> Revision
-pub fn Runtime::is_executing(Self, Int, Int) -> Bool
+pub fn Runtime::is_executing(Self, Int32, Int32) -> Bool
 pub fn Runtime::last_changed_at(Self, Durability) -> Revision
-pub fn Runtime::maybe_changed_after(Self, Int, Int, Revision) -> Bool
+pub fn Runtime::maybe_changed_after(Self, Int32, Int32, Revision) -> Bool
 pub fn Runtime::new() -> Self
 pub fn Runtime::pop_query(Self) -> (Array[QueryEdge], Revision, Durability)?
-pub fn Runtime::push_query(Self, Int, Int) -> Unit
-pub fn Runtime::record_dependency(Self, Int, Int, Revision, Durability) -> Bool
-pub fn Runtime::register_verifier(Self, Int, (Int, Revision) -> Bool) -> Unit
+pub fn Runtime::push_query(Self, Int32, Int32) -> Unit
+pub fn Runtime::record_dependency(Self, Int32, Int32, Revision, Durability) -> Bool
+pub fn Runtime::register_verifier(Self, Int32, (Int32, Revision) -> Bool) -> Unit
 
 // Type aliases
 
 // Traits
-

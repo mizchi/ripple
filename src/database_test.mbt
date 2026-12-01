@@ -7,8 +7,8 @@ test "Database::new creates database with revision 1" {
 ///|
 test "Database::input creates inputs with unique indices" {
   let db = Database::new()
-  let input1 : Input[String, Int] = db.input()
-  let input2 : Input[String, Int] = db.input()
+  let input1 : Input[String, Int32] = db.input()
+  let input2 : Input[String, Int32] = db.input()
   inspect(input1.get_index(), content="0")
   inspect(input2.get_index(), content="1")
 }
@@ -16,8 +16,8 @@ test "Database::input creates inputs with unique indices" {
 ///|
 test "Database::query creates queries with unique indices" {
   let db = Database::new()
-  let q1 : Query[Int, Int] = db.query(fn(_rt, x) { x * 2 })
-  let q2 : Query[Int, Int] = db.query(fn(_rt, x) { x + 1 })
+  let q1 : Query[Int32, Int32] = db.query(fn(_rt, x) { x * 2 })
+  let q2 : Query[Int32, Int32] = db.query(fn(_rt, x) { x + 1 })
   inspect(q1.get_index(), content="0")
   inspect(q2.get_index(), content="1")
 }
@@ -25,8 +25,8 @@ test "Database::query creates queries with unique indices" {
 ///|
 test "Database inputs and queries share index space" {
   let db = Database::new()
-  let input : Input[String, Int] = db.input()
-  let query : Query[Int, Int] = db.query(fn(_rt, x) { x * 2 })
+  let input : Input[String, Int32] = db.input()
+  let query : Query[Int32, Int32] = db.query(fn(_rt, x) { x * 2 })
   inspect(input.get_index(), content="0")
   inspect(query.get_index(), content="1")
 }

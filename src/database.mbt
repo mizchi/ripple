@@ -5,13 +5,13 @@ pub struct Database {
   /// The runtime state
   runtime : Runtime
   /// Counter for assigning ingredient indices
-  mut next_index : Int
+  mut next_index : Int32
 }
 
 ///|
 /// Create a new Database.
 pub fn Database::new() -> Database {
-  { runtime: Runtime::new(), next_index: 0 }
+  { runtime: Runtime::new(), next_index: 0, }
 }
 
 ///|

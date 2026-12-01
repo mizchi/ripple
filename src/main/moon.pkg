@@ -3,6 +3,4 @@ import {
   "moonbitlang/core/hashmap",
 }
 
-options(
-  "is-main": true,
-)
+pkgtype(kind: "executable")

@@ -49,12 +49,12 @@ Query は純粋関数をメモ化します。依存する Input が変更され�
 test {
   let db = Database::new()
   let rt = db.runtime()
-  let numbers : Input[String, Int] = db.input()
+  let numbers : Input[String, Int32] = db.input()
   numbers.register(rt)
 
   // 計算回数をカウント
   let mut count = 0
-  let double : Query[String, Int] = db.query(fn(rt, key) {
+  let double : Query[String, Int32] = db.query(fn(rt, key) {
     count = count + 1
     match numbers.get(rt, key) {
       Some(n) => n * 2
@@ -90,11 +90,11 @@ test {
 test {
   let db = Database::new()
   let rt = db.runtime()
-  let values : Input[String, Int] = db.input()
+  let values : Input[String, Int32] = db.input()
   values.register(rt)
 
   // 値を2倍にするクエリ
-  let double : Query[String, Int] = db.query(fn(rt, key) {
+  let double : Query[String, Int32] = db.query(fn(rt, key) {
     match values.get(rt, key) {
       Some(n) => n * 2
       None => 0
@@ -103,7 +103,7 @@ test {
   double.register(rt)
 
   // double の結果をさらに2倍にするクエリ
-  let quadruple : Query[String, Int] = db.query(fn(rt, key) {
+  let quadruple : Query[String, Int32] = db.query(fn(rt, key) {
     double.fetch(rt, key) * 2
   })
   quadruple.register(rt)
@@ -126,8 +126,8 @@ test {
   let rt = db.runtime()
 
   // フィボナッチ数列（循環参照あり）
-  let fib_ref : Ref[CycleQuery[Int, Int]?] = { val: None }
-  let fib : CycleQuery[Int, Int] = db.cycle_query_with_fallback(
+  let fib_ref : Ref[CycleQuery[Int32, Int32]?] = { val: None, }
+  let fib : CycleQuery[Int32, Int32] = db.cycle_query_with_fallback(
     fn(rt, n) {
       if n <= 1 {
         n

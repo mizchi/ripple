@@ -11,12 +11,16 @@
 
 ///|
 /// Types in our language
+#derive(Eq, Debug)
 enum Ty {
   TInt
   TBool
   TFun(Ty, Ty)
   TError(String)
-} derive(Eq, Debug)
+}
+
+///|
+extend Ty with Show::{to_string}
 
 ///|
 /// Human-readable rendering of a type, used by the demo output.
@@ -39,15 +43,16 @@ pub impl Show for Ty with fn output(self, logger) {
 
 ///|
 /// Expressions (simplified AST)
+#derive(Eq, Debug)
 enum Expr {
-  ENum(Int)
+  ENum(Int32)
   EBool(Bool)
   EVar(String)
   ELet(String, Expr, Expr)
   EFn(String, Ty, Expr)
   EApp(Expr, Expr)
   EIf(Expr, Expr, Expr)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Type environment
@@ -57,18 +62,18 @@ struct TyEnv {
 
 ///|
 fn TyEnv::new() -> TyEnv {
-  { bindings: @hashmap.HashMap::default() }
+  { bindings: @hashmap.HashMap::default(), }
 }
 
 ///|
-fn TyEnv::extend(self : TyEnv, name : String, ty : Ty) -> TyEnv {
+fn TyEnv::with_binding(self : TyEnv, name : String, ty : Ty) -> TyEnv {
   let new_bindings : @hashmap.HashMap[String, Ty] = @hashmap.HashMap::default()
   for entry in self.bindings.iter() {
     let (k, v) = entry
     new_bindings.set(k, v)
   }
   new_bindings.set(name, ty)
-  { bindings: new_bindings }
+  { bindings: new_bindings, }
 }
 
 ///|
@@ -92,13 +97,13 @@ fn type_check(env : TyEnv, expr : Expr) -> Ty {
       match value_ty {
         TError(_) => value_ty
         _ => {
-          let new_env = env.extend(name, value_ty)
+          let new_env = env.with_binding(name, value_ty)
           type_check(new_env, body)
         }
       }
     }
     EFn(param, param_ty, body) => {
-      let new_env = env.extend(param, param_ty)
+      let new_env = env.with_binding(param, param_ty)
       let body_ty = type_check(new_env, body)
       match body_ty {
         TError(_) => body_ty
@@ -192,7 +197,7 @@ fn tokenize(input : String) -> Array[String] {
 }
 
 ///|
-fn parse_tokens(tokens : Array[String], pos : Int) -> (Expr?, Int) {
+fn parse_tokens(tokens : Array[String], pos : Int32) -> (Expr?, Int32) {
   if pos >= tokens.length() {
     return (None, pos)
   }
@@ -296,7 +301,7 @@ fn parse_type(s : String) -> Ty {
 
 ///|
 /// Try to parse a string as an integer
-fn try_parse_int(s : String) -> Int? {
+fn try_parse_int(s : String) -> Int32? {
   if s.length() == 0 {
     return None
   }
@@ -361,10 +366,10 @@ pub fn run_typelang_demo() -> Unit {
         // Build environment from other definitions
         // For simplicity, we use a predefined set of builtins
         let env = TyEnv::new()
-          .extend("inc", TFun(TInt, TInt))
-          .extend("dec", TFun(TInt, TInt))
-          .extend("is_zero", TFun(TInt, TBool))
-          .extend("add", TFun(TInt, TFun(TInt, TInt)))
+          .with_binding("inc", TFun(TInt, TInt))
+          .with_binding("dec", TFun(TInt, TInt))
+          .with_binding("is_zero", TFun(TInt, TBool))
+          .with_binding("add", TFun(TInt, TFun(TInt, TInt)))
         let ty = type_check(env, expr)
         match ty {
           TError(msg) => errors.push(rt, name + ": " + msg)

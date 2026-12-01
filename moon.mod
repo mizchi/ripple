@@ -14,6 +14,4 @@ keywords = [ "incremental", "memoization", "cache", "dependency-tracking" ]
 
 description = "Incremental computation library for MoonBit - changes ripple through the dependency graph"
 
-options(
-  source: "src",
-)
+source = "src"

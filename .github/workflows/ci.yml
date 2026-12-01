@@ -27,3 +27,26 @@ jobs:
         run: |
           ~/.moon/bin/moon fmt
           git --no-pager diff --no-ext-diff --exit-code
+
+  component:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install component build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y just
+          archive=wasm-tools-1.238.1-x86_64-linux.tar.gz
+          curl -fsSL "https://github.com/bytecodealliance/wasm-tools/releases/download/v1.238.1/$archive" -o "$archive"
+          echo "0d9f807c8d49ea632f253b07411468d42e669f1902dfb59ee52f5bba111aa7db  $archive" | sha256sum -c
+          tar -xzf "$archive"
+          echo "$PWD/${archive%.tar.gz}" >> "$GITHUB_PATH"
+      - run: moon update
+      - run: just -f component/justfile test

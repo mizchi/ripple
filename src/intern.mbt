@@ -1,7 +1,8 @@
 ///|
 /// InternId is a lightweight identifier for interned values.
 /// Same value always gets the same ID, enabling O(1) comparison.
-pub(all) struct InternId(Int) derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Compare, Hash, Debug)
+pub(all) struct InternId(Int32)
 
 ///|
 /// Show prints "InternId(<n>)", preserving the previous derived-Show output.
@@ -13,14 +14,14 @@ pub impl Show for InternId with fn output(self, logger) {
 
 ///|
 /// Get the raw integer value of the InternId.
-pub fn InternId::get(self : InternId) -> Int {
+pub fn InternId::get(self : InternId) -> Int32 {
   self.0
 }
 
 ///|
 /// Create an InternId from a raw integer.
 /// Warning: Only use this if you know the ID is valid.
-pub fn InternId::from_raw(value : Int) -> InternId {
+pub fn InternId::from_raw(value : Int32) -> InternId {
   InternId(value)
 }
 
@@ -31,7 +32,7 @@ pub fn InternId::from_raw(value : Int) -> InternId {
 /// - Useful for strings, symbols, AST nodes
 pub struct Intern[V] {
   /// Unique index for this ingredient
-  ingredient_index : Int
+  ingredient_index : Int32
   /// Durability (typically High since interned values rarely change)
   durability : Durability
   /// Value -> ID mapping
@@ -45,7 +46,7 @@ pub struct Intern[V] {
 ///|
 /// Create a new Intern with the given ingredient index.
 /// Default durability is High (interned values rarely change).
-pub fn[V] Intern::new(ingredient_index : Int) -> Intern[V] {
+pub fn[V] Intern::new(ingredient_index : Int32) -> Intern[V] {
   {
     ingredient_index,
     durability: Durability::High,
@@ -58,7 +59,7 @@ pub fn[V] Intern::new(ingredient_index : Int) -> Intern[V] {
 ///|
 /// Create a new Intern with custom durability.
 pub fn[V] Intern::new_with_durability(
-  ingredient_index : Int,
+  ingredient_index : Int32,
   durability : Durability,
 ) -> Intern[V] {
   {
@@ -72,7 +73,7 @@ pub fn[V] Intern::new_with_durability(
 
 ///|
 /// Get the ingredient index.
-pub fn[V] Intern::get_index(self : Intern[V]) -> Int {
+pub fn[V] Intern::get_index(self : Intern[V]) -> Int32 {
   self.ingredient_index
 }
 
@@ -164,7 +165,7 @@ pub fn[V : Hash + Eq] Intern::get_id(self : Intern[V], value : V) -> InternId? {
 
 ///|
 /// Get the number of interned values.
-pub fn[V] Intern::len(self : Intern[V]) -> Int {
+pub fn[V] Intern::len(self : Intern[V]) -> Int32 {
   self.id_to_value.length()
 }
 
