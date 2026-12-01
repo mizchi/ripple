@@ -1,0 +1,5 @@
+import {
+  "ripple-component/gen/cabi",
+}
+
+supported_targets = "wasm"

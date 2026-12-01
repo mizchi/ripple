@@ -1,0 +1,13 @@
+import {
+  "ripple-component/gen/cabi",
+  "ripple-component/gen/interface/mizchi/ripple/query-handler" @query_handler,
+  "mizchi/ripple",
+}
+
+pkgtype(kind: "foreign_library")
+
+supported_targets = "wasm"
+
+options(
+  link: { "wasm": { "export-memory-name": "memory", "heap-start-address": 16 } },
+)

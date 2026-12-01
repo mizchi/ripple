@@ -1,6 +1,6 @@
 ///|
 test "Query::new creates query with given index" {
-  let q : Query[Int, Int] = Query::new(5, fn(_rt, x) { x * 2 })
+  let q : Query[Int32, Int32] = Query::new(5, fn(_rt, x) { x * 2 })
   inspect(q.get_index(), content="5")
 }
 
@@ -8,7 +8,7 @@ test "Query::new creates query with given index" {
 test "Query::fetch computes and caches result" {
   let rt = Runtime::new()
   let mut call_count = 0
-  let q : Query[Int, Int] = Query::new(0, fn(_rt, x) {
+  let q : Query[Int32, Int32] = Query::new(0, fn(_rt, x) {
     call_count = call_count + 1
     x * 2
   })
@@ -25,10 +25,10 @@ test "Query::fetch computes and caches result" {
 ///|
 test "Query::fetch recomputes after revision change" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   input.set(rt, "x", 5) |> ignore
   let mut call_count = 0
-  let q : Query[String, Int] = Query::new(1, fn(rt, key) {
+  let q : Query[String, Int32] = Query::new(1, fn(rt, key) {
     call_count = call_count + 1
     match input.get(rt, key) {
       Some(v) => v * 2
@@ -50,9 +50,9 @@ test "Query::fetch recomputes after revision change" {
 ///|
 test "Query::fetch with backdate optimization" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   input.set(rt, "x", 5) |> ignore
-  let q : Query[String, Int] = Query::new(1, fn(rt, key) {
+  let q : Query[String, Int32] = Query::new(1, fn(rt, key) {
     match input.get(rt, key) {
       Some(v) => v % 2 // Returns 0 or 1
       None => 0
@@ -74,10 +74,10 @@ test "Query::fetch with backdate optimization" {
 ///|
 test "Query records dependencies" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   input.set(rt, "a", 1) |> ignore
   input.set(rt, "b", 2) |> ignore
-  let q : Query[String, Int] = Query::new(1, fn(rt, _key) {
+  let q : Query[String, Int32] = Query::new(1, fn(rt, _key) {
     let a = input.get(rt, "a").unwrap_or(0)
     let b = input.get(rt, "b").unwrap_or(0)
     a + b
@@ -102,17 +102,17 @@ test "Query records dependencies" {
 /// (Previously the verifier scanned all memos and returned true if any changed.)
 test "Query verifier isolates keys across a dependent query" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   input.set(rt, "a", 1) |> ignore
   input.set(rt, "b", 1) |> ignore
   // Inner query: B(key) reads the input named `key`.
-  let b : Query[String, Int] = Query::new(1, fn(rt, key) {
+  let b : Query[String, Int32] = Query::new(1, fn(rt, key) {
     input.get(rt, key).unwrap_or(0) * 10
   })
   b.register(rt)
   // Outer query: A depends only on B("a").
   let mut a_calls = 0
-  let a : Query[String, Int] = Query::new(2, fn(rt, _key) {
+  let a : Query[String, Int32] = Query::new(2, fn(rt, _key) {
     a_calls = a_calls + 1
     b.fetch(rt, "a")
   })
@@ -135,7 +135,7 @@ test "Query verifier isolates keys across a dependent query" {
 ///|
 test "Query::maybe_changed_after" {
   let rt = Runtime::new()
-  let q : Query[Int, Int] = Query::new(0, fn(_rt, x) { x * 2 })
+  let q : Query[Int32, Int32] = Query::new(0, fn(_rt, x) { x * 2 })
   // Before computing
   inspect(q.maybe_changed_after(5, Revision::new(1)), content="true")
   // Compute
@@ -143,4 +143,40 @@ test "Query::maybe_changed_after" {
   // After computing at revision 1
   inspect(q.maybe_changed_after(5, Revision::zero()), content="true")
   inspect(q.maybe_changed_after(5, Revision::new(1)), content="false")
+}
+
+///|
+test "Query verifier only invalidates the touched key" {
+  let db = Database::new()
+  let rt = db.runtime()
+  let inputs : Input[String, Int32] = db.input()
+  inputs.register(rt)
+  let mut call_count = 0
+  let parity : Query[String, Int32] = db.query(fn(rt, key) {
+    call_count = call_count + 1
+    match inputs.get(rt, key) {
+      Some(value) => value % 2
+      None => 0
+    }
+  })
+  parity.register(rt)
+  let mut sum_count = 0
+  let sum : Query[String, Int32] = db.query(fn(rt, _key) {
+    sum_count = sum_count + 1
+    parity.fetch(rt, "a") + parity.fetch(rt, "b")
+  })
+  sum.register(rt)
+  inputs.set(rt, "a", 1) |> ignore
+  inputs.set(rt, "b", 3) |> ignore
+  inspect(sum.fetch(rt, "sum"), content="2")
+  inspect(call_count, content="2")
+  inspect(sum_count, content="1")
+  let changed_1 = sum.changed_at("sum").unwrap().get()
+  inspect(changed_1, content="3")
+  inputs.set(rt, "b", 5) |> ignore
+  inspect(sum.fetch(rt, "sum"), content="2")
+  inspect(call_count, content="3")
+  inspect(sum_count, content="1")
+  let changed_2 = sum.changed_at("sum").unwrap().get()
+  inspect(changed_2, content="3")
 }

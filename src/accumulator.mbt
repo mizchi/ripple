@@ -9,22 +9,22 @@
 /// - Accumulating metrics during computation
 pub struct Accumulator[V] {
   /// Unique index for this accumulator
-  ingredient_index : Int
+  ingredient_index : Int32
   /// Values accumulated per query execution
   /// Key: (query_ingredient_index, key_hash)
   /// Value: Array of accumulated values
-  values : @hashmap.HashMap[(Int, Int), Array[V]]
+  values : @hashmap.HashMap[(Int32, Int32), Array[V]]
 }
 
 ///|
 /// Create a new Accumulator with the given ingredient index.
-pub fn[V] Accumulator::new(ingredient_index : Int) -> Accumulator[V] {
-  { ingredient_index, values: @hashmap.HashMap::default() }
+pub fn[V] Accumulator::new(ingredient_index : Int32) -> Accumulator[V] {
+  { ingredient_index, values: @hashmap.HashMap::default(), }
 }
 
 ///|
 /// Get the ingredient index.
-pub fn[V] Accumulator::get_index(self : Accumulator[V]) -> Int {
+pub fn[V] Accumulator::get_index(self : Accumulator[V]) -> Int32 {
   self.ingredient_index
 }
 
@@ -54,8 +54,8 @@ pub fn[V] Accumulator::push(
 /// Returns an empty array if no values were accumulated.
 pub fn[V] Accumulator::get(
   self : Accumulator[V],
-  query_index : Int,
-  key_hash : Int,
+  query_index : Int32,
+  key_hash : Int32,
 ) -> Array[V] {
   match self.values.get((query_index, key_hash)) {
     Some(arr) => arr
@@ -90,8 +90,8 @@ pub fn[K : Hash, Q, V] Accumulator::get_for_cycle_query(
 /// Called when the query is invalidated and needs to be recomputed.
 pub fn[V] Accumulator::clear(
   self : Accumulator[V],
-  query_index : Int,
-  key_hash : Int,
+  query_index : Int32,
+  key_hash : Int32,
 ) -> Unit {
   self.values.remove((query_index, key_hash))
 }
@@ -111,7 +111,7 @@ pub fn[K : Hash, Q, V] Accumulator::clear_for_query(
 /// Clear all accumulated values.
 pub fn[V] Accumulator::clear_all(self : Accumulator[V]) -> Unit {
   // Remove all entries
-  let keys_to_remove : Array[(Int, Int)] = []
+  let keys_to_remove : Array[(Int32, Int32)] = []
   for entry in self.values.iter() {
     let (key, _) = entry
     keys_to_remove.push(key)
@@ -125,8 +125,8 @@ pub fn[V] Accumulator::clear_all(self : Accumulator[V]) -> Unit {
 /// Check if any values have been accumulated for a specific query execution.
 pub fn[V] Accumulator::has_values(
   self : Accumulator[V],
-  query_index : Int,
-  key_hash : Int,
+  query_index : Int32,
+  key_hash : Int32,
 ) -> Bool {
   match self.values.get((query_index, key_hash)) {
     Some(arr) => !arr.is_empty()
@@ -138,9 +138,9 @@ pub fn[V] Accumulator::has_values(
 /// Get the count of accumulated values for a specific query execution.
 pub fn[V] Accumulator::count(
   self : Accumulator[V],
-  query_index : Int,
-  key_hash : Int,
-) -> Int {
+  query_index : Int32,
+  key_hash : Int32,
+) -> Int32 {
   match self.values.get((query_index, key_hash)) {
     Some(arr) => arr.length()
     None => 0
@@ -151,6 +151,6 @@ pub fn[V] Accumulator::count(
 /// Iterate over all accumulated values across all queries.
 pub fn[V] Accumulator::iter(
   self : Accumulator[V],
-) -> Iter[((Int, Int), Array[V])] {
+) -> Iter[((Int32, Int32), Array[V])] {
   self.values.iter()
 }

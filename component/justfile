@@ -1,0 +1,37 @@
+# ripple-component build pipeline
+
+moon_component := env("MOON_COMPONENT", "moon-component")
+wasm_build := "../_build/wasm/release/build/ripple-component/impl/impl.wasm"
+
+default:
+    @just --list
+
+# Generate bindings from WIT
+generate:
+    cd {{justfile_directory()}} && {{moon_component}} wit --out-dir . --no-impl
+
+# Build wasm core module
+build:
+    cd {{justfile_directory()}} && moon build --target wasm --release impl
+
+# Create and validate the WebAssembly component.
+componentize: build
+    cd {{justfile_directory()}} && wasm-tools component embed wit --world ripple-world {{wasm_build}} -o impl_embedded.wasm
+    cd {{justfile_directory()}} && wasm-tools component new impl_embedded.wasm -o ripple-component.wasm
+    cd {{justfile_directory()}} && wasm-tools validate ripple-component.wasm
+
+# Transpile component to JS for testing
+transpile: componentize
+    cd {{justfile_directory()}} && npm exec --yes --package=@bytecodealliance/jco@1.15.4 -- jco transpile ripple-component.wasm -o test/gen --map 'mizchi:ripple/query-handler=../handler.js'
+
+# Run E2E tests
+test: transpile
+    cd {{justfile_directory()}} && node test/test.mjs
+
+# Verify component WIT output
+wit:
+    cd {{justfile_directory()}} && wasm-tools component wit ripple-component.wasm
+
+# Clean build artifacts
+clean:
+    rm -rf _build impl_embedded.wasm ripple-component.wasm test/gen

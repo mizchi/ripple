@@ -11,21 +11,21 @@ pub enum CycleStrategy[K, V] {
 
 ///|
 /// Maximum iterations for fixpoint computation
-pub let max_fixpoint_iterations : Int = 200
+pub let max_fixpoint_iterations : Int32 = 200
 
 ///|
 /// CycleQuery is a Query that supports cycle recovery.
 /// When a cycle is detected, instead of panicking, it uses the configured strategy.
 pub struct CycleQuery[K, V] {
   /// Unique index for this query
-  ingredient_index : Int
+  ingredient_index : Int32
   /// The computation function
   compute : (Runtime, K) -> V
   /// Cached results
   memos : @hashmap.HashMap[K, CycleMemo[V]]
   /// Reverse index: key hash -> key, so the verifier (which only receives a
   /// hash) can resolve the key in O(1) instead of scanning every memo.
-  hash_to_key : @hashmap.HashMap[Int, K]
+  hash_to_key : @hashmap.HashMap[Int32, K]
   /// Cycle recovery strategy
   strategy : CycleStrategy[K, V]
 }
@@ -45,7 +45,7 @@ struct CycleMemo[V] {
 ///|
 /// Create a new CycleQuery with Panic strategy (same as regular Query).
 pub fn[K, V] CycleQuery::new(
-  ingredient_index : Int,
+  ingredient_index : Int32,
   compute : (Runtime, K) -> V,
 ) -> CycleQuery[K, V] {
   {
@@ -60,7 +60,7 @@ pub fn[K, V] CycleQuery::new(
 ///|
 /// Create a new CycleQuery with a fallback value for cycle recovery.
 pub fn[K, V] CycleQuery::new_with_fallback(
-  ingredient_index : Int,
+  ingredient_index : Int32,
   compute : (Runtime, K) -> V,
   fallback : V,
 ) -> CycleQuery[K, V] {
@@ -76,7 +76,7 @@ pub fn[K, V] CycleQuery::new_with_fallback(
 ///|
 /// Create a new CycleQuery with a recovery function for cycle recovery.
 pub fn[K, V] CycleQuery::new_with_recover(
-  ingredient_index : Int,
+  ingredient_index : Int32,
   compute : (Runtime, K) -> V,
   recover : (Runtime, K) -> V,
 ) -> CycleQuery[K, V] {
@@ -91,7 +91,7 @@ pub fn[K, V] CycleQuery::new_with_recover(
 
 ///|
 /// Get the ingredient index.
-pub fn[K, V] CycleQuery::get_index(self : CycleQuery[K, V]) -> Int {
+pub fn[K, V] CycleQuery::get_index(self : CycleQuery[K, V]) -> Int32 {
   self.ingredient_index
 }
 
@@ -226,7 +226,7 @@ fn[K : Hash + Eq, V : Eq] CycleQuery::execute_with_fixpoint(
   self : CycleQuery[K, V],
   rt : Runtime,
   key : K,
-  key_hash : Int,
+  key_hash : Int32,
 ) -> V {
   // Record the hash -> key mapping so the verifier can resolve this key in O(1).
   self.hash_to_key.set(key_hash, key)
@@ -280,7 +280,7 @@ fn[K : Hash + Eq, V : Eq] CycleQuery::iterate_fixpoint(
   self : CycleQuery[K, V],
   rt : Runtime,
   key : K,
-  key_hash : Int,
+  key_hash : Int32,
   initial_value : V,
   initial_edges : Array[QueryEdge],
   durability : Durability,
@@ -384,7 +384,7 @@ pub fn[K : Hash + Eq, V : Eq] CycleQuery::register(
 fn[K : Hash + Eq, V : Eq] CycleQuery::verify_by_hash(
   self : CycleQuery[K, V],
   rt : Runtime,
-  key_hash : Int,
+  key_hash : Int32,
 ) -> Unit {
   // Check for cycle in verification
   if rt.is_executing(self.ingredient_index, key_hash) {

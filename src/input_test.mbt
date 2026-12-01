@@ -1,13 +1,13 @@
 ///|
 test "Input::new creates input with given index" {
-  let input : Input[String, Int] = Input::new(5)
+  let input : Input[String, Int32] = Input::new(5)
   inspect(input.get_index(), content="5")
 }
 
 ///|
 test "Input::set stores value and bumps revision" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   // Initial revision is 1
   inspect(rt.current_revision().get(), content="1")
   // Set a value
@@ -19,7 +19,7 @@ test "Input::set stores value and bumps revision" {
 ///|
 test "Input::set with same value does not bump revision" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   let r1 = input.set(rt, "a", 42)
   inspect(r1.get(), content="2")
   // Set same value again
@@ -31,7 +31,7 @@ test "Input::set with same value does not bump revision" {
 ///|
 test "Input::set with different value bumps revision" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   let r1 = input.set(rt, "a", 42)
   inspect(r1.get(), content="2")
   // Set different value
@@ -42,7 +42,7 @@ test "Input::set with different value bumps revision" {
 ///|
 test "Input::get returns stored value" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   input.set(rt, "a", 42) |> ignore
   match input.get(rt, "a") {
     Some(v) => inspect(v, content="42")
@@ -53,7 +53,7 @@ test "Input::get returns stored value" {
 ///|
 test "Input::get returns None for missing key" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   match input.get(rt, "missing") {
     Some(_) => panic()
     None => ()
@@ -63,7 +63,7 @@ test "Input::get returns None for missing key" {
 ///|
 test "Input::contains checks key existence" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   inspect(input.contains("a"), content="false")
   input.set(rt, "a", 42) |> ignore
   inspect(input.contains("a"), content="true")
@@ -72,7 +72,7 @@ test "Input::contains checks key existence" {
 ///|
 test "Input::changed_at returns revision" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   input.set(rt, "a", 42) |> ignore
   match input.changed_at("a") {
     Some(r) => inspect(r.get(), content="2")
@@ -83,7 +83,7 @@ test "Input::changed_at returns revision" {
 ///|
 test "Input::maybe_changed_after detects changes" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   input.set(rt, "a", 42) |> ignore // changed_at = 2
   // Check from revision 1
   inspect(input.maybe_changed_after("a", Revision::new(1)), content="true")
@@ -96,7 +96,7 @@ test "Input::maybe_changed_after detects changes" {
 ///|
 test "Input::get records dependency" {
   let rt = Runtime::new()
-  let input : Input[String, Int] = Input::new(0)
+  let input : Input[String, Int32] = Input::new(0)
   input.set(rt, "a", 42) |> ignore
   // Start a query
   rt.push_query(1, 0)

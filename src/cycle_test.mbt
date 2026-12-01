@@ -2,9 +2,9 @@
 test "CycleQuery: basic usage without cycle" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
-  let input : @ripple.Input[Int, Int] = db.input()
+  let input : @ripple.Input[Int32, Int32] = db.input()
   // CycleQuery that doesn't have cycles
-  let query : @ripple.CycleQuery[Int, Int] = db.cycle_query(fn(rt, key) {
+  let query : @ripple.CycleQuery[Int32, Int32] = db.cycle_query(fn(rt, key) {
     input.get(rt, key).unwrap_or(0) * 2
   })
   input.set(rt, 0, 5) |> ignore
@@ -21,8 +21,8 @@ test "CycleQuery: fallback on direct self-cycle" {
   let rt = db.runtime()
   // Query that calls itself - direct cycle
   // Use Ref to allow self-reference
-  let query_ref : Ref[@ripple.CycleQuery[Int, Int]?] = { val: None }
-  let query : @ripple.CycleQuery[Int, Int] = db.cycle_query_with_fallback(
+  let query_ref : Ref[@ripple.CycleQuery[Int32, Int32]?] = { val: None, }
+  let query : @ripple.CycleQuery[Int32, Int32] = db.cycle_query_with_fallback(
     fn(rt, key) {
       // Try to call self - creates a cycle
       let self_query = query_ref.val.unwrap()
@@ -41,9 +41,9 @@ test "CycleQuery: fallback on direct self-cycle" {
 test "CycleQuery: recover function on cycle" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
-  let query_ref : Ref[@ripple.CycleQuery[Int, Int]?] = { val: None }
+  let query_ref : Ref[@ripple.CycleQuery[Int32, Int32]?] = { val: None, }
   let mut recover_called = false
-  let query : @ripple.CycleQuery[Int, Int] = db.cycle_query_with_recover(
+  let query : @ripple.CycleQuery[Int32, Int32] = db.cycle_query_with_recover(
     fn(rt, key) {
       let self_query = query_ref.val.unwrap()
       self_query.fetch(rt, key) * 2
@@ -64,13 +64,13 @@ test "CycleQuery: recover function on cycle" {
 test "CycleQuery: indirect cycle A -> B -> A" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
-  let input : @ripple.Input[Int, Int] = db.input()
+  let input : @ripple.Input[Int32, Int32] = db.input()
   input.set(rt, 0, 10) |> ignore
   // Create two queries that reference each other
-  let query_a_ref : Ref[@ripple.CycleQuery[Int, Int]?] = { val: None }
-  let query_b_ref : Ref[@ripple.CycleQuery[Int, Int]?] = { val: None }
+  let query_a_ref : Ref[@ripple.CycleQuery[Int32, Int32]?] = { val: None, }
+  let query_b_ref : Ref[@ripple.CycleQuery[Int32, Int32]?] = { val: None, }
   // Query A: input + query_b
-  let query_a : @ripple.CycleQuery[Int, Int] = db.cycle_query_with_fallback(
+  let query_a : @ripple.CycleQuery[Int32, Int32] = db.cycle_query_with_fallback(
     fn(rt, key) {
       let b = query_b_ref.val.unwrap()
       input.get(rt, key).unwrap_or(0) + b.fetch(rt, key)
@@ -78,7 +78,7 @@ test "CycleQuery: indirect cycle A -> B -> A" {
     0, // Fallback for A
   )
   // Query B: query_a * 2
-  let query_b : @ripple.CycleQuery[Int, Int] = db.cycle_query_with_fallback(
+  let query_b : @ripple.CycleQuery[Int32, Int32] = db.cycle_query_with_fallback(
     fn(rt, key) {
       let a = query_a_ref.val.unwrap()
       a.fetch(rt, key) * 2
@@ -103,11 +103,11 @@ test "CycleQuery: fixpoint iteration - fibonacci-like" {
   // A query that converges through iteration
   // f(n) = if cached then cached else initial
   // This simulates a fixpoint computation
-  let values : @ripple.Input[Int, Int] = db.input()
+  let values : @ripple.Input[Int32, Int32] = db.input()
   values.set(rt, 0, 1) |> ignore
   let mut compute_count = 0
-  let fib_ref : Ref[@ripple.CycleQuery[Int, Int]?] = { val: None }
-  let fib : @ripple.CycleQuery[Int, Int] = db.cycle_query_with_fallback(
+  let fib_ref : Ref[@ripple.CycleQuery[Int32, Int32]?] = { val: None, }
+  let fib : @ripple.CycleQuery[Int32, Int32] = db.cycle_query_with_fallback(
     fn(rt, key) {
       compute_count = compute_count + 1
       if key <= 1 {
@@ -139,8 +139,8 @@ test "CycleQuery: fixpoint iteration - fibonacci-like" {
 test "CycleQuery: changed_at and get_durability" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
-  let input : @ripple.Input[Int, Int] = db.input()
-  let query : @ripple.CycleQuery[Int, Int] = db.cycle_query(fn(rt, key) {
+  let input : @ripple.Input[Int32, Int32] = db.input()
+  let query : @ripple.CycleQuery[Int32, Int32] = db.cycle_query(fn(rt, key) {
     input.get(rt, key).unwrap_or(0)
   })
   // Before computation
@@ -157,8 +157,8 @@ test "CycleQuery: changed_at and get_durability" {
 test "CycleQuery: maybe_changed_after" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
-  let input : @ripple.Input[Int, Int] = db.input()
-  let query : @ripple.CycleQuery[Int, Int] = db.cycle_query(fn(rt, key) {
+  let input : @ripple.Input[Int32, Int32] = db.input()
+  let query : @ripple.CycleQuery[Int32, Int32] = db.cycle_query(fn(rt, key) {
     input.get(rt, key).unwrap_or(0)
   })
   input.set(rt, 0, 10) |> ignore
@@ -182,7 +182,7 @@ test "CycleQuery: type inference simulation" {
   // Simpler test: a depends on b, b has explicit type
   let explicit_types : @ripple.Input[String, String] = db.input()
   explicit_types.register(rt)
-  let infer_ref : Ref[@ripple.CycleQuery[String, String]?] = { val: None }
+  let infer_ref : Ref[@ripple.CycleQuery[String, String]?] = { val: None, }
   let infer_type : @ripple.CycleQuery[String, String] = db.cycle_query_with_fallback(
     fn(rt, name) {
       // Check if there's an explicit type annotation
@@ -227,12 +227,12 @@ test "CycleQuery: type inference simulation" {
 test "CycleQuery: mutual dependency cycle" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
-  let base : @ripple.Input[String, Int] = db.input()
+  let base : @ripple.Input[String, Int32] = db.input()
   base.register(rt)
-  let query_a_ref : Ref[@ripple.CycleQuery[String, Int]?] = { val: None }
-  let query_b_ref : Ref[@ripple.CycleQuery[String, Int]?] = { val: None }
+  let query_a_ref : Ref[@ripple.CycleQuery[String, Int32]?] = { val: None, }
+  let query_b_ref : Ref[@ripple.CycleQuery[String, Int32]?] = { val: None, }
   // A = base + B
-  let query_a : @ripple.CycleQuery[String, Int] = db.cycle_query_with_fallback(
+  let query_a : @ripple.CycleQuery[String, Int32] = db.cycle_query_with_fallback(
     fn(rt, key) {
       let b = query_b_ref.val.unwrap()
       base.get(rt, key).unwrap_or(0) + b.fetch(rt, key)
@@ -240,7 +240,7 @@ test "CycleQuery: mutual dependency cycle" {
     0,
   )
   // B = A * 2
-  let query_b : @ripple.CycleQuery[String, Int] = db.cycle_query_with_fallback(
+  let query_b : @ripple.CycleQuery[String, Int32] = db.cycle_query_with_fallback(
     fn(rt, key) {
       let a = query_a_ref.val.unwrap()
       a.fetch(rt, key) * 2

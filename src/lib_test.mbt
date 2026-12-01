@@ -148,7 +148,7 @@ test "File dependency graph: chained queries" {
   })
   // Query 2: count imports (depends on parse)
   let mut count_count = 0
-  let count_imports : Query[String, Int] = db.query(fn(rt, path) {
+  let count_imports : Query[String, Int32] = db.query(fn(rt, path) {
     count_count = count_count + 1
     parse.fetch(rt, path).length()
   })
@@ -178,10 +178,10 @@ test "Multiple inputs and queries" {
   let db = Database::new()
   let rt = db.runtime()
   // Two independent inputs
-  let numbers : Input[String, Int] = db.input()
-  let multipliers : Input[String, Int] = db.input()
+  let numbers : Input[String, Int32] = db.input()
+  let multipliers : Input[String, Int32] = db.input()
   // Query that uses both
-  let compute : Query[String, Int] = db.query(fn(rt, key) {
+  let compute : Query[String, Int32] = db.query(fn(rt, key) {
     let n = numbers.get(rt, key).unwrap_or(0)
     let m = multipliers.get(rt, key).unwrap_or(1)
     n * m
@@ -209,11 +209,11 @@ test "Deep verify with backdate: downstream query skips recompute" {
   let db = Database::new()
   let rt = db.runtime()
   // Input that can change
-  let input : Input[Int, Int] = db.input()
+  let input : Input[Int32, Int32] = db.input()
   input.register(rt) // Register verifier for deep verify
   // Query 1: returns constant regardless of input (will backdate)
   let mut q1_count = 0
-  let q1 : Query[Int, Int] = db.query(fn(rt, key) {
+  let q1 : Query[Int32, Int32] = db.query(fn(rt, key) {
     q1_count = q1_count + 1
     input.get(rt, key) |> ignore // Read input (creates dependency)
     42 // Always returns 42
@@ -221,7 +221,7 @@ test "Deep verify with backdate: downstream query skips recompute" {
   q1.register(rt) // Register q1 for deep verify
   // Query 2: depends on q1
   let mut q2_count = 0
-  let q2 : Query[Int, Int] = db.query(fn(rt, key) {
+  let q2 : Query[Int32, Int32] = db.query(fn(rt, key) {
     q2_count = q2_count + 1
     q1.fetch(rt, key) * 2
   })
@@ -244,18 +244,18 @@ test "Deep verify with backdate: downstream query skips recompute" {
 test "Deep verify: downstream recomputes when intermediate changes" {
   let db = Database::new()
   let rt = db.runtime()
-  let input : Input[Int, Int] = db.input()
+  let input : Input[Int32, Int32] = db.input()
   input.register(rt)
   // Query 1: returns input * 2
   let mut q1_count = 0
-  let q1 : Query[Int, Int] = db.query(fn(rt, key) {
+  let q1 : Query[Int32, Int32] = db.query(fn(rt, key) {
     q1_count = q1_count + 1
     input.get(rt, key).unwrap_or(0) * 2
   })
   q1.register(rt)
   // Query 2: depends on q1
   let mut q2_count = 0
-  let q2 : Query[Int, Int] = db.query(fn(rt, key) {
+  let q2 : Query[Int32, Int32] = db.query(fn(rt, key) {
     q2_count = q2_count + 1
     q1.fetch(rt, key) + 10
   })
@@ -278,22 +278,22 @@ test "Deep verify: downstream recomputes when intermediate changes" {
 test "Deep verify: three-level chain" {
   let db = Database::new()
   let rt = db.runtime()
-  let input : Input[Int, Int] = db.input()
+  let input : Input[Int32, Int32] = db.input()
   input.register(rt)
   let mut q1_count = 0
-  let q1 : Query[Int, Int] = db.query(fn(rt, key) {
+  let q1 : Query[Int32, Int32] = db.query(fn(rt, key) {
     q1_count = q1_count + 1
     input.get(rt, key).unwrap_or(0).abs() // abs causes backdate for negative change
   })
   q1.register(rt)
   let mut q2_count = 0
-  let q2 : Query[Int, Int] = db.query(fn(rt, key) {
+  let q2 : Query[Int32, Int32] = db.query(fn(rt, key) {
     q2_count = q2_count + 1
     q1.fetch(rt, key) * 10
   })
   q2.register(rt)
   let mut q3_count = 0
-  let q3 : Query[Int, Int] = db.query(fn(rt, key) {
+  let q3 : Query[Int32, Int32] = db.query(fn(rt, key) {
     q3_count = q3_count + 1
     q2.fetch(rt, key) + 1
   })

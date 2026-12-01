@@ -17,20 +17,20 @@ struct Memo[V] {
 /// It caches results and automatically invalidates when dependencies change.
 pub struct Query[K, V] {
   /// Unique index for this query
-  ingredient_index : Int
+  ingredient_index : Int32
   /// The computation function
   compute : (Runtime, K) -> V
   /// Cached results
   memos : @hashmap.HashMap[K, Memo[V]]
   /// Reverse index: key hash -> key, so the verifier (which only receives a
   /// hash) can resolve the key in O(1) instead of scanning every memo.
-  hash_to_key : @hashmap.HashMap[Int, K]
+  hash_to_key : @hashmap.HashMap[Int32, K]
 }
 
 ///|
 /// Create a new Query with the given index and computation function.
 pub fn[K, V] Query::new(
-  ingredient_index : Int,
+  ingredient_index : Int32,
   compute : (Runtime, K) -> V,
 ) -> Query[K, V] {
   {
@@ -43,7 +43,7 @@ pub fn[K, V] Query::new(
 
 ///|
 /// Get the ingredient index.
-pub fn[K, V] Query::get_index(self : Query[K, V]) -> Int {
+pub fn[K, V] Query::get_index(self : Query[K, V]) -> Int32 {
   self.ingredient_index
 }
 
@@ -82,7 +82,7 @@ pub fn[K : Hash + Eq, V : Eq] Query::register(
 fn[K : Hash + Eq, V : Eq] Query::verify_by_hash(
   self : Query[K, V],
   rt : Runtime,
-  key_hash : Int,
+  key_hash : Int32,
 ) -> Unit {
   // Resolve the key from its hash via the reverse index (O(1)).
   let key = match self.hash_to_key.get(key_hash) {
@@ -236,7 +236,7 @@ fn[K : Hash + Eq, V : Eq] Query::execute(
   self : Query[K, V],
   rt : Runtime,
   key : K,
-  key_hash : Int,
+  key_hash : Int32,
 ) -> V {
   // Push onto query stack
   rt.push_query(self.ingredient_index, key_hash)

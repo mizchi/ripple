@@ -2,7 +2,7 @@
 /// Benchmark: Input set and get operations
 test "bench: Input set/get" (b : @bench.T) {
   let rt = Runtime::new()
-  let input : Input[Int, Int] = Input::new(0)
+  let input : Input[Int32, Int32] = Input::new(0)
   // Pre-populate
   for i in 0..<1000 {
     input.set(rt, i, i * 2) |> ignore
@@ -18,9 +18,9 @@ test "bench: Input set/get" (b : @bench.T) {
 /// Benchmark: Query fetch with cache hit
 test "bench: Query cache hit" (b : @bench.T) {
   let rt = Runtime::new()
-  let input : Input[Int, Int] = Input::new(0)
+  let input : Input[Int32, Int32] = Input::new(0)
   input.set(rt, 0, 42) |> ignore
-  let query : Query[Int, Int] = Query::new(1, fn(rt, key) {
+  let query : Query[Int32, Int32] = Query::new(1, fn(rt, key) {
     input.get(rt, key).unwrap_or(0) * 2
   })
   // Warm up cache
@@ -36,8 +36,8 @@ test "bench: Query cache hit" (b : @bench.T) {
 /// Benchmark: Query fetch with cache miss (recompute)
 test "bench: Query recompute" (b : @bench.T) {
   let rt = Runtime::new()
-  let input : Input[Int, Int] = Input::new(0)
-  let query : Query[Int, Int] = Query::new(1, fn(rt, key) {
+  let input : Input[Int32, Int32] = Input::new(0)
+  let query : Query[Int32, Int32] = Query::new(1, fn(rt, key) {
     input.get(rt, key).unwrap_or(0) * 2
   })
   b.bench(name="Query::fetch recompute", fn() {
@@ -52,13 +52,15 @@ test "bench: Query recompute" (b : @bench.T) {
 /// Benchmark: Chained queries
 test "bench: Chained queries" (b : @bench.T) {
   let rt = Runtime::new()
-  let input : Input[Int, Int] = Input::new(0)
+  let input : Input[Int32, Int32] = Input::new(0)
   // Query chain: q1 -> q2 -> q3
-  let q1 : Query[Int, Int] = Query::new(1, fn(rt, key) {
+  let q1 : Query[Int32, Int32] = Query::new(1, fn(rt, key) {
     input.get(rt, key).unwrap_or(0) + 1
   })
-  let q2 : Query[Int, Int] = Query::new(2, fn(rt, key) { q1.fetch(rt, key) * 2 })
-  let q3 : Query[Int, Int] = Query::new(3, fn(rt, key) {
+  let q2 : Query[Int32, Int32] = Query::new(2, fn(rt, key) {
+    q1.fetch(rt, key) * 2
+  })
+  let q3 : Query[Int32, Int32] = Query::new(3, fn(rt, key) {
     q2.fetch(rt, key) + 10
   })
   input.set(rt, 0, 5) |> ignore
@@ -75,8 +77,8 @@ test "bench: Chained queries" (b : @bench.T) {
 /// Benchmark: Many keys
 test "bench: Many keys" (b : @bench.T) {
   let rt = Runtime::new()
-  let input : Input[Int, Int] = Input::new(0)
-  let query : Query[Int, Int] = Query::new(1, fn(rt, key) {
+  let input : Input[Int32, Int32] = Input::new(0)
+  let query : Query[Int32, Int32] = Query::new(1, fn(rt, key) {
     input.get(rt, key).unwrap_or(0) * 2
   })
   // Pre-populate
@@ -95,9 +97,9 @@ test "bench: Many keys" (b : @bench.T) {
 /// Benchmark: Backdate optimization
 test "bench: Backdate" (b : @bench.T) {
   let rt = Runtime::new()
-  let input : Input[Int, Int] = Input::new(0)
+  let input : Input[Int32, Int32] = Input::new(0)
   // Query returns constant regardless of input
-  let query : Query[Int, Int] = Query::new(1, fn(rt, key) {
+  let query : Query[Int32, Int32] = Query::new(1, fn(rt, key) {
     input.get(rt, key) |> ignore
     42 // Always returns 42
   })
@@ -141,14 +143,17 @@ test "bench: Dependency tracking" (b : @bench.T) {
 test "bench: Durability" (b : @bench.T) {
   let rt = Runtime::new()
   // High durability input (rarely changes)
-  let stdlib : Input[Int, Int] = Input::new_with_durability(0, Durability::High)
+  let stdlib : Input[Int32, Int32] = Input::new_with_durability(
+    0,
+    Durability::High,
+  )
   // Low durability input (frequently changes)
-  let user_file : Input[Int, Int] = Input::new_with_durability(
+  let user_file : Input[Int32, Int32] = Input::new_with_durability(
     1,
     Durability::Low,
   )
   // Query depends on high durability input only
-  let stdlib_query : Query[Int, Int] = Query::new(2, fn(rt, key) {
+  let stdlib_query : Query[Int32, Int32] = Query::new(2, fn(rt, key) {
     stdlib.get(rt, key).unwrap_or(0) * 2
   })
   // Set high durability input once
@@ -169,16 +174,18 @@ test "bench: Durability" (b : @bench.T) {
 /// When intermediate query returns same value, downstream skips recompute
 test "bench: Deep verify backdate" (b : @bench.T) {
   let rt = Runtime::new()
-  let input : Input[Int, Int] = Input::new(0)
+  let input : Input[Int32, Int32] = Input::new(0)
   input.register(rt)
   // Query 1: returns constant (always backdates)
-  let q1 : Query[Int, Int] = Query::new(1, fn(rt, key) {
+  let q1 : Query[Int32, Int32] = Query::new(1, fn(rt, key) {
     input.get(rt, key) |> ignore
     42 // Always returns 42
   })
   q1.register(rt)
   // Query 2: depends on q1
-  let q2 : Query[Int, Int] = Query::new(2, fn(rt, key) { q1.fetch(rt, key) * 2 })
+  let q2 : Query[Int32, Int32] = Query::new(2, fn(rt, key) {
+    q1.fetch(rt, key) * 2
+  })
   // Warm up
   input.set(rt, 0, 1) |> ignore
   q2.fetch(rt, 0) |> ignore
@@ -196,20 +203,22 @@ test "bench: Deep verify backdate" (b : @bench.T) {
 /// Three-level chain where abs() causes backdate on sign change
 test "bench: Deep verify chain" (b : @bench.T) {
   let rt = Runtime::new()
-  let input : Input[Int, Int] = Input::new(0)
+  let input : Input[Int32, Int32] = Input::new(0)
   input.register(rt)
   // q1: abs - backdates when sign changes
-  let q1 : Query[Int, Int] = Query::new(1, fn(rt, key) {
+  let q1 : Query[Int32, Int32] = Query::new(1, fn(rt, key) {
     input.get(rt, key).unwrap_or(0).abs()
   })
   q1.register(rt)
   // q2: depends on q1
-  let q2 : Query[Int, Int] = Query::new(2, fn(rt, key) {
+  let q2 : Query[Int32, Int32] = Query::new(2, fn(rt, key) {
     q1.fetch(rt, key) * 10
   })
   q2.register(rt)
   // q3: depends on q2
-  let q3 : Query[Int, Int] = Query::new(3, fn(rt, key) { q2.fetch(rt, key) + 1 })
+  let q3 : Query[Int32, Int32] = Query::new(3, fn(rt, key) {
+    q2.fetch(rt, key) + 1
+  })
   // Warm up
   input.set(rt, 0, 5) |> ignore
   q3.fetch(rt, 0) |> ignore

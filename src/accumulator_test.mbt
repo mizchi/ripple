@@ -5,7 +5,7 @@ test "Accumulator: basic push and get" {
   // Create accumulator for warnings
   let warnings : @ripple.Accumulator[String] = db.accumulator()
   // Create a query that accumulates warnings
-  let check : @ripple.Query[String, Int] = db.query(fn(rt, code) {
+  let check : @ripple.Query[String, Int32] = db.query(fn(rt, code) {
     // Simulate checking code and finding warnings
     if code.contains("unused") {
       warnings.push(rt, "Warning: unused variable")
@@ -29,7 +29,7 @@ test "Accumulator: basic push and get" {
 test "Accumulator: no active query" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
-  let acc : @ripple.Accumulator[Int] = db.accumulator()
+  let acc : @ripple.Accumulator[Int32] = db.accumulator()
   // Push without active query - should be ignored
   acc.push(rt, 42)
   // Should have no values anywhere
@@ -42,14 +42,14 @@ test "Accumulator: multiple queries" {
   let rt = db.runtime()
   let errors : @ripple.Accumulator[String] = db.accumulator()
   // Query A
-  let query_a : @ripple.Query[Int, Int] = db.query(fn(rt, x) {
+  let query_a : @ripple.Query[Int32, Int32] = db.query(fn(rt, x) {
     if x < 0 {
       errors.push(rt, "Error: negative value in A")
     }
     x.abs()
   })
   // Query B
-  let query_b : @ripple.Query[Int, Int] = db.query(fn(rt, x) {
+  let query_b : @ripple.Query[Int32, Int32] = db.query(fn(rt, x) {
     if x > 100 {
       errors.push(rt, "Error: value too large in B")
     }
@@ -72,7 +72,7 @@ test "Accumulator: clear values" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
   let logs : @ripple.Accumulator[String] = db.accumulator()
-  let query : @ripple.Query[Int, Int] = db.query(fn(rt, x) {
+  let query : @ripple.Query[Int32, Int32] = db.query(fn(rt, x) {
     logs.push(rt, "processing " + x.to_string())
     x * 2
   })
@@ -88,8 +88,8 @@ test "Accumulator: clear values" {
 test "Accumulator: clear_all" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
-  let metrics : @ripple.Accumulator[Int] = db.accumulator()
-  let query : @ripple.Query[Int, Int] = db.query(fn(rt, x) {
+  let metrics : @ripple.Accumulator[Int32] = db.accumulator()
+  let query : @ripple.Query[Int32, Int32] = db.query(fn(rt, x) {
     metrics.push(rt, x)
     metrics.push(rt, x * 2)
     x
@@ -119,7 +119,7 @@ test "Accumulator: has_values and count" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
   let items : @ripple.Accumulator[String] = db.accumulator()
-  let query : @ripple.Query[Int, Int] = db.query(fn(rt, x) {
+  let query : @ripple.Query[Int32, Int32] = db.query(fn(rt, x) {
     for i in 0..<x {
       items.push(rt, "item " + i.to_string())
     }
@@ -142,12 +142,12 @@ test "Accumulator: chained queries" {
   let rt = db.runtime()
   let trace : @ripple.Accumulator[String] = db.accumulator()
   // Inner query
-  let inner : @ripple.Query[Int, Int] = db.query(fn(rt, x) {
+  let inner : @ripple.Query[Int32, Int32] = db.query(fn(rt, x) {
     trace.push(rt, "inner: " + x.to_string())
     x + 1
   })
   // Outer query calls inner
-  let outer : @ripple.Query[Int, Int] = db.query(fn(rt, x) {
+  let outer : @ripple.Query[Int32, Int32] = db.query(fn(rt, x) {
     trace.push(rt, "outer start: " + x.to_string())
     let result = inner.fetch(rt, x)
     trace.push(rt, "outer end: " + result.to_string())
@@ -202,8 +202,8 @@ test "Accumulator: with CycleQuery" {
   let db = @ripple.Database::new()
   let rt = db.runtime()
   let events : @ripple.Accumulator[String] = db.accumulator()
-  let query_ref : Ref[@ripple.CycleQuery[Int, Int]?] = { val: None }
-  let query : @ripple.CycleQuery[Int, Int] = db.cycle_query_with_fallback(
+  let query_ref : Ref[@ripple.CycleQuery[Int32, Int32]?] = { val: None, }
+  let query : @ripple.CycleQuery[Int32, Int32] = db.cycle_query_with_fallback(
     fn(rt, x) {
       events.push(rt, "computing " + x.to_string())
       if x <= 0 {

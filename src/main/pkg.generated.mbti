@@ -11,15 +11,20 @@ pub fn run_typelang_demo() -> Unit
 // Errors
 
 // Types and methods
-type CompiledObject derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type CompiledObject
 
-type Diagnostic derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type Diagnostic
 
-type Expr derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type Expr
 
-type FileContent derive(Eq, Hash, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
+type FileContent
 
-type Ty derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type Ty
 pub impl Show for Ty
 
 type TyEnv
@@ -27,4 +32,3 @@ type TyEnv
 // Type aliases
 
 // Traits
-

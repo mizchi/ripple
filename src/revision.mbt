@@ -3,7 +3,8 @@
 /// Each time an input changes, the revision is incremented.
 /// This is the core mechanism for tracking changes in the incremental computation system.
 /// Using newtype struct for zero-cost abstraction.
-pub struct Revision(Int) derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Compare, Hash, Debug)
+pub struct Revision(Int32)
 
 ///|
 /// Show prints "Revision(<n>)", preserving the previous derived-Show output.
@@ -21,13 +22,13 @@ pub fn Revision::zero() -> Revision {
 
 ///|
 /// Create a new Revision from an integer value.
-pub fn Revision::new(value : Int) -> Revision {
+pub fn Revision::new(value : Int32) -> Revision {
   Revision(value)
 }
 
 ///|
 /// Get the integer value of the revision.
-pub fn Revision::get(self : Revision) -> Int {
+pub fn Revision::get(self : Revision) -> Int32 {
   self.0
 }
 
